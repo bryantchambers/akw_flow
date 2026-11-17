@@ -1,0 +1,13 @@
+[hidden]{display:none!important}
+body{height:100dvh;display:flex;flex-direction:column}
+body>header{flex-shrink:0}
+.workspace-switcher{padding:8px 20px;border-bottom:1px solid #cbd8cb;background:#eef2e8;flex-shrink:0}
+.workspace-switcher>div{display:flex;gap:8px;flex-wrap:wrap}
+.workspace-switcher button{width:auto;margin:0;font:inherit;padding:8px 12px}
+.workspace-switcher button[aria-pressed=true]{background:#246c60;color:white;border-color:#246c60}
+.workspace-switcher p{margin:6px 0 0;font-size:12px;line-height:1.4}
+#hydraulic-workspace{flex:1;min-height:0;height:auto}
+#terrain-context-workspace{flex:1;min-height:0;display:flex;flex-direction:column}
+.context-notice{padding:10px 20px;font-size:12px;line-height:1.5;background:#fff1ce;border-bottom:1px solid #d9c599}
+#terrain-context-frame{width:100%;flex:1;min-height:0;border:0;background:#f3f5ee}
+@media(max-width:760px){body{height:auto;min-height:100dvh}body>header{height:auto;min-height:60px;flex-wrap:wrap}.workspace-switcher{padding:8px 12px}.workspace-switcher button{font-size:12px}#hydraulic-workspace{flex:none;min-height:auto}#hydraulic-workspace aside{max-height:44vh}#terrain-context-workspace{flex:none;min-height:0}#terrain-context-frame{flex:none;height:calc(100dvh - 180px);min-height:650px}.context-notice{padding:9px 12px}}

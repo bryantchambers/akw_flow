@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "coverage": "Curated pulse-crop audit item and independent assumption prompts only; no exhaustive regional inventory.",
+  "candidates": [
+    {
+      "id": "seed:pulse-saddle-20261116",
+      "title": "Pulse-crop dry belt / minimax saddle",
+      "candidate_type": "bank_crest_sill",
+      "geometry": {"type": "Point", "coordinates": [103.86035270596325, 13.419033014168363]},
+      "source_id": "pulse_20261116T111650:crop-r479-c577",
+      "note": "Separate pulse crop/run, not selected regional output. Crop rows 477–484 dry belt; static minimax saddle 21.391548 m at crop r479 c577 (not regional indices). No lower bypass found within that crop. Hypothetical north base 21.389368 m, pulse peak +0.15 m, outlet 20.675608 m; vertical datum unverified.",
+      "references": ["knowledge/Fixed-terrain model/Wet throughflow investigation/audit.json", "knowledge/Fixed-terrain model/Wet throughflow investigation/route_all_native_cells_moat.csv"]
+    },
+    {"id": "seed:stage-assumption", "title": "Review hypothetical stage / boundary forcing", "candidate_type": "stage_assumption", "geometry": null, "source_id": "stage-assumption", "note": "Review the selected scenario's prescribed stages and boundary conditions independently; require observations before predictive use.", "references": []},
+    {"id": "seed:bathymetry-assumption", "title": "Review bathymetry and vertical datum", "candidate_type": "bathymetry_assumption", "geometry": null, "source_id": "bathymetry-assumption", "note": "Terrain surface is not surveyed water-bed bathymetry. Vertical datum and accuracy are unverified; RGB is not registered bathymetry.", "references": []}
+  ]
+}

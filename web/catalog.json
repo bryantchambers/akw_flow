@@ -283,6 +283,18 @@
       "supports": "Connection review and terrain cross-section workflow.",
       "limitation": "General guidance, not evidence of Angkor bathymetry, terrain processing or historical channel connectivity.",
       "related": []
+    },
+    {
+      "id": "usgs_jobson_1996_dispersion",
+      "title": "Tracer pulses, travel time and dispersion",
+      "citation": "Jobson \u00b7 USGS WRIR 96-4013 \u00b7 1996",
+      "category": "Hydraulics",
+      "scope": "River tracer-response methodology",
+      "kind": "Manuscript",
+      "description": "Methods for interpreting tracer breakthrough, travel time, dilution and mass recovery in rivers and streams.",
+      "supports": "Distinguish input pulses, concentration response, discharge and recovered tracer mass; interpret broadened breakthrough curves.",
+      "limitation": "General river methods, not Angkor measurements or calibration. It does not validate the archaeological geometry or mixing coefficients.",
+      "related": []
     }
   ],
   "needs": [

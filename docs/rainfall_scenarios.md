@@ -29,6 +29,12 @@ Each case retains its own initial/final rasters, configuration, executed-source 
 
 In `/regional-terrain`, use **Rainfall scenarios → Verified result to inspect**. Pending cases are disabled; the batch panel reports progress separately from the selected saved result. Satellite imagery, hillshade, native depth, network geometry and cell-face output remain independently inspectable with the same colour scales and opacity controls.
 
+The dashboard calls this main workspace **Regional flow & rainfall**. **Pilot diagnostics** (`/channel-inspector`) is a separate 640 × 640 m test area: the original 10 m pilot and a matched 5 m / 10 m comparison. Those tests use 0.5 m source terrain with coarser hydraulic cells and different initial/boundary conditions from the regional rainfall runs. Use them to inspect terrain barriers, split pools and sensitivity to cell size; their output is not the regional rainfall result, and a two-resolution comparison does not establish convergence.
+
+The **Pulse-routing experiment** link opens `/pulse-routing`: a separate 640 × 640 m experiment with actual 0.5 m hydraulic cells, time-dependent upstream stage, explicit clean-water stage controls on crop outlets, and a localized conservative-tracer pulse. It records ten-second interval discharges, storage volumes, point stages, and tracer mass, plus two-minute spatial tracer snapshots. It is not an additional rainfall-intensity case. Its crop outlets and input stages are hypothetical; the moat is a segment rather than a whole reservoir. Explicit physical dispersion, groundwater and biological/chemical kinetics are not included.
+
+Prepare and submit using `python scripts/run_pulse_routing.py --submit`; environment setup and CPU/GPU parity tests run on the Slurm A100 allocation. Three independent one-hour cases use the same source and initial water: constant-stage control, +0.15 m upstream stage pulse, and smaller-timestep repeat. `configs/pulse_routing.json` defines forcing, source mass/time and numerical acceptance tolerances. Existing run directories are preserved. Build the local plots/PDF with `python scripts/build_pulse_review.py --run <private-run-directory>` after completion. The discussion plan and results are separate PDFs under `knowledge/Fixed-terrain model/`; raw terrain and NPZ arrays remain blocked from dashboard downloads.
+
 The reach-change colours mean:
 
 - Green: three-section direction consistency exists in the selected case but did not exist in the control. This is not necessarily a previously dry reach.

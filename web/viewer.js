@@ -8,7 +8,9 @@ const container = $('#canvas-container');
 const ramp = ['#608a65','#d2c16a','#e6a45b','#bf5b43','#902f30'].map(s => new THREE.Color(s));
 const labels = [];
 const TERRAIN_SOURCES = {copernicus:'/assets/data/context/viewer_scene.json',topsar_detail:'/assets/data/context/topsar/viewer_topsar_detail.json',topsar_overview:'/assets/data/context/topsar/viewer_topsar_overview.json'};
-const requestedTerrain=new URLSearchParams(location.search).get('terrain')||'copernicus';
+const viewerQuery=new URLSearchParams(location.search);
+if(viewerQuery.get('embedded')==='1')document.body.classList.add('embedded');
+const requestedTerrain=viewerQuery.get('terrain')||'copernicus';
 const terrainId=Object.hasOwn(TERRAIN_SOURCES,requestedTerrain)?requestedTerrain:'copernicus';
 function finiteRange(values){let min=Infinity,max=-Infinity;for(const v of values)if(v!==null&&Number.isFinite(v)){min=Math.min(min,v);max=Math.max(max,v);}return {min,max};}
 function color(value) {
@@ -204,7 +206,7 @@ async function init() {
     $('#water-count').textContent=data.waterways.features.length.toLocaleString()+' ways';
     $('#fence-bounds').textContent=`${w.toFixed(4)}–${e.toFixed(4)}° E / ${s.toFixed(4)}–${n.toFixed(4)}° N`;
     $('#mesh-info').textContent=`~${Math.round(data.terrain.native_pixel_metres_approx[0])} m source · ~${Math.round(data.terrain.display_pixel_metres_approx[0])} m display`;
-    $('#source-info').textContent=`${data.terrain.source}. ${data.terrain.vertical_reference}. Horizontal coordinates: WGS84. Terrain context only; hydraulic results are in the fixed-terrain 2D workspace.`;
+    $('#source-info').textContent=`${data.terrain.source}. ${data.terrain.vertical_reference}. Horizontal coordinates: WGS84. Terrain context only; native 0.5 m hydraulic results are in the Flow & rainfall view.`;
     $('#terrain-qc').textContent=terrainId==='copernicus'?data.terrain.aggregation:`${data.terrain.status}. Header-corner residual ≤ ${data.terrain.geolocation_check_max_residual_m.toFixed(2)} m is an internal metadata check, not ground accuracy. ${data.terrain.mask_note} Nominal along-track resolution: ~${data.terrain.nominal_azimuth_resolution_m} m.`;
     $('#terrain-provenance').href=terrainId==='copernicus'?'/assets/data/context/viewer_provenance.json':'/assets/data/context/topsar/conversion_provenance.json';
     $('#terrain-attribution').textContent=(terrainId==='copernicus'?'Copernicus GLO-30':'NASA/JPL AIRSAR TOPSAR · 2000')+' · © OpenStreetMap contributors, ODbL 1.0';

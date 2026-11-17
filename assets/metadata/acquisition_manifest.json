@@ -406,5 +406,15 @@
     "status": "available",
     "bytes": 16890406,
     "sha256": "6fc375ddedc3b6485ed211beff4103272967a45c3758fd1edebd8df1a7bfdd25"
+  },
+  {
+    "id": "usgs_jobson_1996_dispersion",
+    "path": "manuscripts/usgs_jobson_1996_traveltime_dispersion.pdf",
+    "source_url": "https://water.usgs.gov/osw/pubs/disp/dispersion.pdf",
+    "retrieved_utc": "2026-11-16T13:09:39.557857+00:00",
+    "acquisition": "downloaded",
+    "status": "available",
+    "bytes": 443248,
+    "sha256": "1a871cc0393cd6d87dea6373363c241c801c01445428815739df48a397f56b1a"
   }
 ]

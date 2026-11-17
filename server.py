@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Angkor research dashboard with local review and simulation endpoints. Run with the GIS Python environment on port 9090."""
 import argparse
+import gzip
 import json
 import mimetypes
 import os
@@ -56,14 +57,94 @@ def catalog():
     return data
 
 
+class DashboardServer(ThreadingHTTPServer):
+    # Map layers arrive in bursts, especially through SSH forwarding. The default
+    # five-connection listen queue can introduce TCP retry delays during a burst.
+    request_queue_size = 128
+    daemon_threads = True
+
+
 class Handler(BaseHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
+    timeout = 30
+
+    def end_headers(self):
+        # Preserve the original one-request POST behavior: an oversized or
+        # malformed body may have been rejected before being consumed.
+        if self.command == 'POST':
+            self.close_connection = True
+            self.send_header('Connection', 'close')
+        super().end_headers()
+
+    def send_body(self, body, content_type, head=False, status=200, download_name=None):
+        """Frame responses for connection reuse; compress bulky JSON geometry."""
+        compressible = 'json' in content_type and len(body) >= 1024
+        accepts_gzip = False
+        for encoding in self.headers.get('Accept-Encoding', '').split(','):
+            name, *parameters = encoding.strip().lower().split(';')
+            if name != 'gzip':
+                continue
+            quality = 1.0
+            try:
+                for parameter in parameters:
+                    key, _, value = parameter.strip().partition('=')
+                    if key == 'q':
+                        quality = float(value)
+            except ValueError:
+                quality = 0.0
+            accepts_gzip = 0 < quality <= 1
+        encoded = compressible and accepts_gzip
+        if encoded:
+            body = gzip.compress(body, compresslevel=3, mtime=0)
+        self.send_response(status)
+        self.send_header('Content-Type', content_type)
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        if download_name:
+            self.send_header('Content-Disposition', 'attachment; filename="' + download_name + '"')
+        if compressible:
+            self.send_header('Vary', 'Accept-Encoding')
+        if encoded:
+            self.send_header('Content-Encoding', 'gzip')
+        self.end_headers()
+        if not head:
+            self.wfile.write(body)
+
     def do_GET(self):
-        self.respond(False)
+        try:
+            self.respond(False)
+        except (BrokenPipeError, ConnectionResetError):
+            # Browsers cancel obsolete map tiles when zooming or changing case.
+            self.close_connection = True
 
     def do_POST(self):
         origin = self.headers.get('Origin')
         if origin and urlsplit(origin).netloc != self.headers.get('Host'):
             self.send_error(403, 'Cross-origin writes are not allowed')
+            return
+        if urlsplit(self.path).path.startswith('/api/physical-review/'):
+            from hydraulics import physical_review as review
+            try:
+                size = int(self.headers.get('Content-Length', '0'))
+                if not 0 < size <= 100000: raise ValueError('Review request must be 1..100000 bytes')
+                request = json.loads(self.rfile.read(size))
+                if not isinstance(request, dict): raise ValueError('Use a JSON object')
+                path = urlsplit(self.path).path
+                if path == '/api/physical-review/save': result = review.save(request)
+                elif path == '/api/physical-review/profile': result = review.profile(request)
+                elif path == '/api/physical-review/draft': result = review.draft(request)
+                else: raise FileNotFoundError('Unknown physical review action')
+                body, status = json.dumps(result, allow_nan=False).encode(), 200
+            except review.Conflict as exc:
+                body, status = json.dumps({'error': str(exc)}).encode(), 409
+            except FileNotFoundError as exc:
+                body, status = json.dumps({'error': str(exc)}).encode(), 404
+            except (ValueError, TypeError, KeyError, OverflowError) as exc:
+                body, status = json.dumps({'error': str(exc)}).encode(), 400
+            except OSError:
+                body, status = b'{"error":"Review storage unavailable; previous ledger retained"}', 503
+            self.send_body(body, 'application/json', status=status)
             return
         if urlsplit(self.path).path in ('/api/channel-review/save', '/api/channel-review/profile', '/api/channel-review/rebuild', '/api/channel-review/screen'):
             try:
@@ -141,7 +222,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_HEAD(self):
-        self.respond(True)
+        try:
+            self.respond(True)
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True
 
     def water_network_response(self, head):
         from hydraulics import water_network_view as view
@@ -168,9 +252,7 @@ class Handler(BaseHTTPRequestHandler):
             body=json.dumps(result,allow_nan=False).encode();code=200
         except (FileNotFoundError,KeyError):body=json.dumps({'error':'Water-system derivative not ready'}).encode();code=404
         except (ValueError,TypeError) as exc:body=json.dumps({'error':str(exc)}).encode();code=400
-        self.send_response(code);self.send_header('Content-Type','application/json; charset=utf-8')
-        self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(body)));self.end_headers()
-        if not head:self.wfile.write(body)
+        self.send_body(body, 'application/json; charset=utf-8', head, code)
 
     def regional_native_response(self, head):
         from hydraulics import regional_view as view
@@ -217,15 +299,63 @@ class Handler(BaseHTTPRequestHandler):
             body=json.dumps({'error':'Requested regional derivative is not available yet'}).encode();status=404
         except (ValueError,TypeError,OverflowError) as exc:
             body=json.dumps({'error':str(exc)}).encode();status=400
-        self.send_response(status);self.send_header('Content-Type',content_type);self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(body)));self.end_headers()
-        if not head:self.wfile.write(body)
+        self.send_body(body, content_type, head, status)
 
     def respond(self, head):
+        if urlsplit(self.path).path.startswith('/api/physical-review/'):
+            from hydraulics import physical_review as review
+            parsed = urlsplit(self.path); query = parse_qs(parsed.query)
+            try:
+                if parsed.path in ('/api/physical-review/export.tsv', '/api/physical-review/export.xlsx', '/api/physical-review/export-tsv.zip'):
+                    bounds = [float(v) for v in query.get('bounds', [''])[0].split(',')]
+                    tables = review.review_tables(bounds, query.get('case', [None])[0], query.get('snapshot', ['final'])[0], query.get('extent', ['survey'])[0])
+                    if parsed.path.endswith('.xlsx'):
+                        body = review.review_workbook(tables)
+                        mime, filename = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'physical-boundary-review.xlsx'
+                    elif parsed.path.endswith('.zip'):
+                        body = review.review_tsv_bundle(tables)
+                        mime, filename = 'application/zip', 'physical-boundary-review-tables.zip'
+                    else:
+                        body = review.table_tsv(tables['Review items']).encode('utf-8')
+                        mime, filename = 'text/tab-separated-values; charset=utf-8', 'physical-boundary-review.tsv'
+                    self.send_body(body, mime, head, download_name=filename)
+                    return
+                if parsed.path == '/api/physical-review/state': result = review.state()
+                elif parsed.path == '/api/physical-review/export': result = review.export()
+                elif parsed.path == '/api/physical-review/context': result = review.case_context(query.get('case', [None])[0], query.get('snapshot', ['final'])[0])
+                elif parsed.path == '/api/physical-review/candidates':
+                    bounds = [float(v) for v in query.get('bounds', [''])[0].split(',')]
+                    result = review.candidates(bounds, query.get('case', [None])[0])
+                else: raise FileNotFoundError('Unknown physical review endpoint')
+                body, status = json.dumps(result, allow_nan=False).encode(), 200
+            except FileNotFoundError as exc:
+                body, status = json.dumps({'error': str(exc)}).encode(), 404
+            except review.Conflict as exc:
+                body, status = json.dumps({'error': str(exc)}).encode(), 409
+            except (ValueError, TypeError, KeyError, OverflowError) as exc:
+                body, status = json.dumps({'error': str(exc)}).encode(), 400
+            except OSError:
+                body, status = b'{"error":"Review storage unavailable"}', 503
+            self.send_body(body, 'application/json', head, status)
+            return
+        if urlsplit(self.path).path.startswith('/api/pulse-routing/'):
+            from hydraulics import pulse_review
+            path=urlsplit(self.path).path
+            try:
+                if path=='/api/pulse-routing/status':
+                    self.send_body(json.dumps(pulse_review.status(),allow_nan=False).encode(),'application/json',head)
+                elif path.startswith('/api/pulse-routing/files/'):
+                    name=unquote(path[len('/api/pulse-routing/files/'):])
+                    file,mime=pulse_review.derivative(name)
+                    self.send_body(file.read_bytes(),mime,head)
+                else:self.send_error(404)
+            except FileNotFoundError:self.send_error(404,'Pulse review derivative not ready')
+            except (ValueError,KeyError):self.send_error(400,'Invalid pulse review request')
+            return
         if urlsplit(self.path).path=='/api/rainfall-scenarios/status':
             from hydraulics.rainfall_scenarios import status
-            body=json.dumps(status(),allow_nan=False).encode();self.send_response(200)
-            self.send_header('Content-Type','application/json');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(body)));self.end_headers()
-            if not head:self.wfile.write(body)
+            body=json.dumps(status(),allow_nan=False).encode()
+            self.send_body(body, 'application/json', head)
             return
         if urlsplit(self.path).path.startswith('/api/water-network/'):
             self.water_network_response(head)
@@ -284,6 +414,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == '/channel-inspector':
             file = WEB / 'channel-inspector.html'
             attachment = False
+        elif path == '/pulse-routing':
+            file = WEB / 'pulse-routing.html'
+            attachment = False
         elif path == '/transport-model':
             file = WEB / 'transport.html'
             attachment = False
@@ -311,6 +444,9 @@ class Handler(BaseHTTPRequestHandler):
         if not file.is_file():
             self.send_error(404)
             return
+        if file.suffix.lower() == '.json' and not attachment:
+            self.send_body(file.read_bytes(), 'application/json; charset=utf-8', head)
+            return
         self.send_response(200)
         self.send_header('Content-Type', mimetypes.guess_type(file.name)[0] or 'application/octet-stream')
         self.send_header('Content-Length', str(file.stat().st_size))
@@ -333,6 +469,6 @@ if __name__ == '__main__':
     args = parser.parse_args()
     # Initialize scientific C extensions before concurrent first requests.
     from hydraulics import regional_view,water_network_view,regional_faces
-    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    server = DashboardServer((args.host, args.port), Handler)
     print(f'Angkor inventory listening on http://{args.host}:{args.port}', flush=True)
     server.serve_forever()

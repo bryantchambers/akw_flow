@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+
+<!-- Begin Jekyll SEO tag v2.5.0 -->
+<title>pyBathySfM | A Python script for preforming refraction correction on Structure from Motion datasets.</title>
+<meta name="generator" content="Jekyll v3.7.4" />
+<meta property="og:title" content="pyBathySfM" />
+<meta property="og:locale" content="en_US" />
+<meta name="description" content="A Python script for preforming refraction correction on Structure from Motion datasets." />
+<meta property="og:description" content="A Python script for preforming refraction correction on Structure from Motion datasets." />
+<link rel="canonical" href="https://geojames.github.io/pyBathySfM/" />
+<meta property="og:url" content="https://geojames.github.io/pyBathySfM/" />
+<meta property="og:site_name" content="pyBathySfM" />
+<script type="application/ld+json">
+{"@type":"WebSite","url":"https://geojames.github.io/pyBathySfM/","name":"pyBathySfM","headline":"pyBathySfM","description":"A Python script for preforming refraction correction on Structure from Motion datasets.","@context":"http://schema.org"}</script>
+<!-- End Jekyll SEO tag -->
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#157878">
+    <link rel="stylesheet" href="/pyBathySfM/assets/css/style.css?v=b50806fbf98a67b3715722adc98806b3494038a6">
+  </head>
+  <body>
+    <section class="page-header">
+      <h1 class="project-name">pyBathySfM</h1>
+      <h2 class="project-tagline">A Python script for preforming refraction correction on Structure from Motion datasets.</h2>
+      
+        <a href="https://github.com/geojames/pyBathySfM" class="btn">View on GitHub</a>
+      
+      
+    </section>
+
+    <section class="main-content">
+      <p><a name="top"></a></p>
+<h2 id="welcome-to-pybathysfm">Welcome to pyBathySfM</h2>
+<p>If you plan to use this tutorial and the accompanying software, I would suggest you read (and cite) :</p>
+<blockquote>
+  <p>Dietrich JT. 2017. Bathymetric Structure-from-Motion: extracting shallow stream bathymetry from multi-view stereo photogrammetry. Earth Surface Processes and Landforms 42 : 355–364. DOI: <a href="http://onlinelibrary.wiley.com/doi/10.1002/esp.4060/abstract">10.1002/esp.4060</a>
+Also available on <a href="https://www.researchgate.net/publication/308765034_Bathymetric_Structure_from_Motion_Extracting_shallow_stream_bathymetry_from_multi-view_stereo_photogrammetry">ResearchGate</a></p>
+</blockquote>
+
+<p>The above article was focused on UAV-based imagery collection, but ground-based imagery should be usable as long as the images do not include the horizon (i.e. the camera is pointing mainly down)</p>
+
+<p>The instructions here are very similar to the original software <a href="https://geojames.github.io/py_sfm_depth/">py_sfm_dpeth</a></p>
+
+<p>Because this is a long tutorial, I’ve added some table of contents links throughout for easy navigation between the sections.</p>
+
+<hr />
+<p><a href="https://geojames.github.io/pyBathySfM/#top">Top</a> : <a href="https://geojames.github.io/pyBathySfM/#step-1">SfM Collection and Processing</a> : <a href="https://geojames.github.io/pyBathySfM/#step-2">Point Cloud Processing</a> : <a href="https://geojames.github.io/pyBathySfM/#step-3">Data Prep</a> : <a href="https://geojames.github.io/pyBathySfM/#step-4">Running the Script</a></p>
+
+<h3 id="quick-start">Quick Start</h3>
+<p>If your already familiar with the processing workflow you can run the code (load the GUI) at the command line. Change the directory to the location of the downloaded code and run:
+<code class="highlighter-rouge">python py_BathySfM.py</code></p>
+<h2 id="prerequisites">Prerequisites</h2>
+<p>In order to use this this tutorial, you will need:</p>
+
+<ol>
+  <li>Optimal site conditions:
+    <ul>
+      <li>Clear water is first and foremost. High levels of suspended sediment (cloudy water) or tannic conditions (dark brown water) will inhibit the use of SfM to measure depths. The rule is if you can’t see the bottom of the stream, neither can the camera…and that’s going to cause problems.</li>
+      <li>Minimal surface waves. Both wind-driven waves and hydraulic waves (riffles and standing waves) will increase the “noise” in the SFM point cloud. This will lead to inaccuracies/errors in the final outputs.</li>
+      <li>Cloudy, hazy, or smoky weather conditions create a lot of surface reflections on the water with will inhibit accurate measurements.</li>
+    </ul>
+  </li>
+  <li>A Structure from Motion (or other photogrammetry) software package that can:
+    <ul>
+      <li>Export a georeferenced (or scaled) point cloud dataset</li>
+      <li>Export the calculated camera positions (x,y,z) and orientations (pitch, roll, yaw)</li>
+    </ul>
+  </li>
+  <li>A point cloud/3D data processing software:
+    <ul>
+      <li>In this tutorial, I will be using my favorite (which is free and offers cross-platform support) – CloudCompare (<a href="http://www.cloudcompare.org/">cloudcompare.org</a>)</li>
+    </ul>
+  </li>
+  <li>An installation of Python (<a href="http://www.python.org/">python.org</a>) that has a number of libraries installed
+    <ul>
+      <li>I use a scientific python distribution, Anaconda (<a href="https://www.continuum.io/downloads">https://www.continuum.io/downloads</a>), that has most of the needed libraries.</li>
+      <li>The minimum libraries are: <strong>PyQT5, numpy, pandas, sympy, matplotlib</strong></li>
+    </ul>
+  </li>
+  <li>As with any SfM collection technique, practice is your best friend.  <strong>Do not</strong>  expect perfect results from the first attempt to collect and correct SfM bathymetry.</li>
+</ol>
+
+<hr />
+<p><a href="https://geojames.github.io/pyBathySfM/#top">Top</a> : <a href="https://geojames.github.io/pyBathySfM/#step-1">SfM Collection and Processing</a> : <a href="https://geojames.github.io/pyBathySfM/#step-2">Point Cloud Processing</a> : <a href="https://geojames.github.io/pyBathySfM/#step-3">Data Prep</a> : <a href="https://geojames.github.io/pyBathySfM/#step-4">Running the Script</a></p>
+
+<p><a name="step-1"></a></p>
+<h2 id="sfm-collection-and-processing">SfM Collection and Processing</h2>
+
+<h4 id="collect-imagery-for-your-site">Collect imagery for your site</h4>
+<p>I’m not going to go into the details here, I’m assuming you have knowledge/experience with imagery collection for SfM.</p>
+
+<h4 id="some-tips-for-bathymetric-data-collection">Some tips for bathymetric data collection:</h4>
+<ul>
+  <li>I’ll reiterate, clear water is one of the most important factors and calmer wind conditions are ideal ( i.e. less surface waves).</li>
+  <li>Imagery should be collected at low-oblique angles (~20° off nadir) in convergent, overlapping patterns. Collecting at two heights/altitudes is also advantageous.</li>
+  <li>Using a polarizing filter, adjusted to reduce glare, will help the camera see through the water column to the bottom.</li>
+  <li>As much as possible, keep the sun behind the sensor.</li>
+  <li>Collect images at a time of day that minimizes shadows from the banks/riparian vegetation. Noon sun is not required and it is better to optimize for the site.</li>
+  <li>Accurate ground control points are critical for any SfM collection. RTK-GPS or a Total Station are the recommended survey methods.</li>
+</ul>
+
+<h4 id="surveying">Surveying</h4>
+<p>Accurate ground control points are critical for any SfM collection. RTK-GPS or a Total Station are the recommended survey methods.</p>
+
+<ul>
+  <li>Additional surveying requirements:
+    <ul>
+      <li>In-water validation points:
+        <ul>
+          <li>You should collect a number of validation points (100 is a fairly easy number to reach) at a variety of the depths present in the study area. These are for error checking/error statistics.</li>
+        </ul>
+      </li>
+      <li>Water’s edge points:
+        <ul>
+          <li>You will need to collect a number of survey points on/at the water’s edge (for establishing the water surface elevations).</li>
+          <li>You can do an extensive survey of the water’s edge (one point every 3-5 meters, plus extras at elevation transitions) or take a samples (one point every 20-30 meters, plus extras at elevation transitions).
+            <ul>
+              <li>Either way you will need a water’s edge points for every part of the stream that where you want to map the bathymetry.</li>
+            </ul>
+          </li>
+          <li>With sample surveys, you will need to fill in by digitizing points on the water’s edge (more on that later).</li>
+          <li>For streams with steep banks, this will be a challenge. However, surveying is the best option because digitizing the water level on step banks is notoriously difficult.</li>
+        </ul>
+      </li>
+    </ul>
+  </li>
+</ul>
+
+<h4 id="processing">Processing</h4>
+
+<p>Go through your software’s processing chain to the point where you have a georeferenced, dense point cloud (any additional processing, orthophotos or DEMs, is optional).</p>
+
+<ol>
+  <li>Export your point cloud (LAS files are good, but it’s up to you)</li>
+  <li>Export the calculated/estimated camera positions and orientations
+    <ul>
+      <li>The key here is that you need:
+        <ul>
+          <li>The x,y,z coordinates of the cameras in the same reference system as our points</li>
+          <li>The orientation angles of the cameras (pitch, roll, and yaw)</li>
+          <li>Pitch should be 0° = Nadir (straight down), you may need to convert pitch angles if your software uses a different 0° reference.</li>
+          <li>Roll in most software should be 0° = horizontal.</li>
+          <li>Yaw should be a compass angle, 0° = North</li>
+        </ul>
+      </li>
+    </ul>
+  </li>
+</ol>
+
+<hr />
+<p><a href="https://geojames.github.io/pyBathySfM/#top">Top</a> : <a href="https://geojames.github.io/pyBathySfM/#step-1">SfM Collection and Processing</a> : <a href="https://geojames.github.io/pyBathySfM/#step-2">Point Cloud Processing</a> : <a href="https://geojames.github.io/pyBathySfM/#step-3">Data Prep</a> : <a href="https://geojames.github.io/pyBathySfM/#step-4">Running the Script</a></p>
+
+<p><a name="step-2"></a></p>
+<h2 id="point-cloud-processing">Point Cloud Processing</h2>
+
+<p>The instructions in this section use the tools in CloudCompare (CC), so assume that the tool names are for CloudCompare. If you are using a different software, you’ll need to read through and translate the instructions/tools to your specific software. Info on how to use the specific tools in CC can be found on the CloudCompare Wiki (<a href="http://www.cloudcompare.org/doc/wiki/index.php?title=Main_Page">http://www.cloudcompare.org/doc/wiki/index.php?title=Main_Page</a>)</p>
+
+<h3 id="open-your-point-cloud-in-cloudcompare">Open your point cloud in CloudCompare</h3>
+
+<p>If you are prompted to apply coordinate offsets, you should accept the default X and Y, HOWEVER…set the Z offset to zero (it makes the calculations easier)</p>
+
+<h3 id="water-surface-processing">Water Surface Processing</h3>
+
+<blockquote>
+  <p><strong>Water surface elevations are one of the primary sources of error!</strong>
+Accurate water surfaces are critical to the success of this method</p>
+</blockquote>
+
+<ul>
+  <li>There are several ways to get a spatially variable water surface:
+    <ol>
+      <li>Digitizing from orthophotos</li>
+      <li>Digitizing directly from the point cloud</li>
+      <li>Surveying in the field
+        <ul>
+          <li>Regardless of the method, I would suggest a couple things to help:</li>
+        </ul>
+        <ul>
+          <li>The edge points should be extended out beyond the waters edge, by about 5 meters. I usually do this along cross-sections that are orthogonal to the channel. This will allow for a cleaner “cut” when extracting the below water points.
+<img src="https://i.imgur.com/aexEJg4l.png" alt="Water's Edge Extensions" /></li>
+          <li>Use a statistical smoothing filter (upcoming paper) to smooth the edge data in the downstream direction.</li>
+          <li>For study areas with “infinite” water surfaces (large lakes/ocean), I would suggest creating “synthetic” water’s edge points. These are just additional points with arbitrary X and Y coordinates and Z coordinates that set to the water surface elevation. These points should extend slightly beyond the study area. You can make the points in a text editor or Excel and import them.</li>
+        </ul>
+      </li>
+    </ol>
+  </li>
+</ul>
+
+<h3 id="create-a-delaunay-mesh-using-your-edge-points">Create a Delaunay Mesh using your edge points</h3>
+<p>Import your surveyed or digitized water’s edge points (with the same offset as the point cloud)</p>
+
+<p>Select the water surface points in the DB Tree add the Z values as a new scalar field (SF) attribute</p>
+<ul>
+  <li>Tools…Projection…Export coordinates(s) to SF(s)…check ‘Z’…OK</li>
+</ul>
+
+<p>Select Edit…Mesh…Delaunay 2.5D (XY plane)</p>
+
+<ul>
+  <li>Max edge length = your point spacing (2-5m, this limits wild interpolation)</li>
+</ul>
+
+<p>The mesh should appear with colors representing elevation.</p>
+<ul>
+  <li>Check the mesh to make sure that there are not anomalous, abrupt changes in elevation along the edges (e.g. color changes).</li>
+  <li>If there are errors, you can edit the points and recreate the mesh.</li>
+</ul>
+
+<h4 id="subsampling-the-point-cloud">Subsampling the point cloud</h4>
+
+<p>In order to limit the influence of noise in the point cloud, we need to subsample the point cloud to a uniform point spacing using a minimum elevation filter. The point spacing will need to be determined by you and the requirements/limitations of the site and your specific research question(s).</p>
+
+<h4 id="delete-extra-scalar-fields-optional">Delete extra scalar fields (<em>Optional</em>)</h4>
+<ul>
+  <li>Any extra scalar/attribute fields will be passed through the software, but if you have extra scalar fields in the point cloud that are unnecessary (e.g. Point Source ID or Scan Direction) you can delete them.</li>
+  <li>Select your SfM point cloud in the DB Tree</li>
+  <li>In the ‘Properties’ window, scroll down to the ‘Scalar Field’ section
+    <ul>
+      <li>Use the drop-down to select them and press the ‘Delete Current Scalar Field’ button on the toolbar. Repeat for all the fields you do not need.</li>
+    </ul>
+  </li>
+</ul>
+
+<h4 id="with-the-sfm-point-cloud-selected-launch-the-rasterize-tool">With the SfM point cloud selected, launch the ‘Rasterize tool’:</h4>
+
+<ol>
+  <li>Tools…Projection…Rasterize…</li>
+  <li>In the Grid step box, enter the distance between points you want</li>
+  <li>Active layer = Height grid values</li>
+  <li>Projection, direction = Z</li>
+  <li>Cell height = minimum height</li>
+  <li>No checks in ‘interpolate SF’ or ‘resample input cloud’</li>
+  <li>Empty Cells, Fill with = leave empty</li>
+  <li>Click the ‘Update Grid’ button at the top</li>
+</ol>
+
+<ul>
+  <li>At the bottom, select the ‘Export tab’
+    <ul>
+      <li>In the Export per-cell statistics section, I would recommend you check all the boxes. This will export the statistics for each point and may be useful in doing a final error analysis (e.g correction error vs. roughness (std. dev.))</li>
+    </ul>
+  </li>
+  <li>Click the ‘Cloud button’ to export the resampled points as a new point cloud</li>
+</ul>
+
+<p>The new cloud will appear in the DB Tree with the suffix *- Cloud.raster(#), where # is the spacing you specified.</p>
+
+<h3 id="transferring-attributes-to-the-subsampled-point-cloud">Transferring attributes to the subsampled point cloud</h3>
+
+<p>Select your new subsampled point cloud in the DB Tree…</p>
+
+<h4 id="calculate-the-point-to-mesh-distances-points-to-water-surface--apparent-depth">Calculate the point-to-mesh distances (points to water surface = apparent depth)</h4>
+
+<p>Select both the subsampled point cloud and the water surface mesh</p>
+
+<ul>
+  <li>On the toolbar click ‘Calculate point/mesh distance’ OR Tools…Distances…Point/Mesh Dist
+    <ul>
+      <li>Leave the options on the default</li>
+    </ul>
+  </li>
+  <li>This will add a new scalar field to the point cloud called ‘C2M Signed Distance’ which represents the “depth” of the points below the water surface</li>
+</ul>
+
+<h4 id="filtering-the-underwater-points">Filtering the “underwater” points</h4>
+
+<p>Select the subsampled point cloud</p>
+
+<p>Click the ‘Filter points by value’ tool on the toolbar</p>
+
+<ul>
+  <li>Change the Min value to the max depth for your area (round up to a whole number)</li>
+  <li>Change the Max value to zero</li>
+  <li>Click OK</li>
+</ul>
+
+<p>The underwater points will be extracted to a new cloud with a suffix *- Cloud.extract</p>
+
+<ul>
+  <li>The edges outside the water surface mesh will likely be included in the extract
+    <ul>
+      <li>Use the editing tools to delete these edges, cropped to just inside the water surface mesh.</li>
+    </ul>
+  </li>
+</ul>
+
+<h4 id="convert-depth-to-water-surface-elevation">Convert depth to water surface elevation</h4>
+
+<p>With the extracted point cloud selected, click the Calculator icon on the toolbar (“Add, subtract, multiply, or divide two scalar fields”). Here we will add the calculated depth back to the elevations to get the water surface elevation.</p>
+
+<ul>
+  <li>Set SF 1 = Coord. Z</li>
+  <li>Set operation = minus</li>
+  <li>Set Sf 2 = C2M Signed Distances</li>
+  <li>Uncheck ‘Update SF1 directly’</li>
+  <li>…OK</li>
+</ul>
+
+<p>This subtracts the negative depth value from (adding it to) the SfM elevation value to give the water surface elevation for each point.</p>
+
+<h4 id="rename-scalar-fields">Rename scalar fields</h4>
+
+<p>In the properties window…change the active SF to ‘C2M Signed Distances’ and delete this field</p>
+
+<ul>
+  <li>Switch to Height grid value, and rename it to  <code class="highlighter-rouge">sfm_z</code>
+    <ul>
+      <li>Edit…Scalar fields…Rename…[name]…OK</li>
+    </ul>
+  </li>
+  <li>Switch to (SF# - SF#), and rename it to  <code class="highlighter-rouge">w_surf</code></li>
+</ul>
+
+<h4 id="export-the-point-cloud">Export the point cloud</h4>
+
+<p>Select the edited point cloud</p>
+
+<ul>
+  <li>File…Save…
+    <ul>
+      <li>Choose your file path</li>
+      <li>File name = [your_file_name].csv</li>
+      <li>Save as type = ‘ASCII cloud’</li>
+    </ul>
+  </li>
+</ul>
+
+<h4 id="optionalrecommendedsave-all-of-the-processing-data">Optional/Recommended…Save all of the processing data</h4>
+
+<p>Click in the DB Tree and select all (Ctrl+A)</p>
+
+<ul>
+  <li>File…Save…
+    <ul>
+      <li>Choose your file path</li>
+      <li>File name = [name]</li>
+      <li>Save as type = ‘CloudCompare entities (*.bin)’</li>
+    </ul>
+  </li>
+</ul>
+
+<hr />
+<p><a href="https://geojames.github.io/pyBathySfM/#top">Top</a> : <a href="https://geojames.github.io/pyBathySfM/#step-1">SfM Collection and Processing</a> : <a href="https://geojames.github.io/pyBathySfM/#step-2">Point Cloud Processing</a> : <a href="https://geojames.github.io/pyBathySfM/#step-3">Data Prep</a> : <a href="https://geojames.github.io/pyBathySfM/#step-4">Running the Script</a></p>
+
+<p><a name="step-3"></a></p>
+<h2 id="data-prep">Data Prep</h2>
+
+<p>The inputs for the Python script are the edited point cloud, the camera location/orientations, and a file with camera sensor parameters. These all need to be comma-delimited (*.csv) files. You will need open all of the files in a text editor or Excel to double-check the header names (they are case-sensitive). There are examples included in the “Sample Data” folder in the Git repository.</p>
+
+<h4 id="point-cloud">Point cloud</h4>
+
+<ul>
+  <li>The required columns/headers are  <code class="highlighter-rouge">x,y,sfm_z,w_surf</code></li>
+  <li>Any extra columns like color [r,g,b] will be copied to the output point cloud without any modification.</li>
+  <li>If you followed the instructions above, you will have an extra column named ‘z’ in the point cloud, you can delete it if you like. It is the same as the ‘sfm_z’ column.</li>
+</ul>
+
+<h4 id="camera-positions">Camera positions</h4>
+
+<ul>
+  <li>The required columns/headers are  <code class="highlighter-rouge">x,y,z,pitch,roll,yaw</code></li>
+  <li>Camera/photo names can be included, but are not required</li>
+  <li>This file should be
+    <ul>
+      <li>From Agisoft Photoscan/Metashape: Export the Estimated Positions/Orientations from your project</li>
+    </ul>
+  </li>
+</ul>
+
+<h4 id="sensor-properties">Sensor properties</h4>
+
+<ul>
+  <li>The required columns/headers are  <code class="highlighter-rouge">focal,sensor_x,sensor_y</code></li>
+  <li>Focal is the focal length of the camera in millimeters</li>
+  <li>sensor_x &amp; sensor_y are the physical sensor dimensions in millimeters
+    <blockquote>
+      <p>You may have to dig around the internet to find these values if they are not listed with the technical specifications of the camera.</p>
+    </blockquote>
+  </li>
+</ul>
+
+<hr />
+<p><a href="https://geojames.github.io/pyBathySfM/#top">Top</a> : <a href="https://geojames.github.io/pyBathySfM/#step-1">SfM Collection and Processing</a> : <a href="https://geojames.github.io/pyBathySfM/#step-2">Point Cloud Processing</a> : <a href="https://geojames.github.io/pyBathySfM/#step-3">Data Prep</a> : <a href="https://geojames.github.io/pyBathySfM/#step-4">Running the Script</a></p>
+
+<p><a name="step-4"></a></p>
+<h2 id="running-the-script">Running the script</h2>
+
+<blockquote>
+  <p>A quick note, there is very little error checking/handling in this program. Most of the errors that are likely to occur will be because of incorrect header names in the CSV files, double check them against the sample data files. If the output is empty or looks weird, double check that the camera orientation values are in the correct directions and that the point cloud has correct water surface elevations.</p>
+</blockquote>
+
+<p>Download the Git repository</p>
+
+<ul>
+  <li>Unzip and files into a convenient spot (near your exported data is always a good choice)</li>
+</ul>
+
+<p>Launch the script</p>
+
+<ul>
+  <li>The preferred method is from the command line:
+    <ul>
+      <li>Open your command line/terminal program of choice</li>
+      <li>Change your directory to the place you unzipped the files</li>
+      <li>Execute the script with:  <code class="highlighter-rouge">python py_BathySfM.py</code>
+        <ul>
+          <li>Do not run <code class="highlighter-rouge">py_BathySfM_gui.py</code> - this is the source code, but will not launch the GUI
+<img src="https://i.imgur.com/qCnhKBe.png" alt="enter image description here" /></li>
+        </ul>
+      </li>
+    </ul>
+  </li>
+</ul>
+
+<ol>
+  <li><strong>Input Point Cloud</strong>: Your point cloud (i.e. the one you exported from CloudCompare).
+    <ul>
+      <li>Navigate to the directory and select the CSV file</li>
+    </ul>
+  </li>
+  <li><strong>Camera Position/Orientation</strong>: CSV file with camera x,y,z,pitch,roll,yaw</li>
+  <li><strong>Camera Options</strong>:
+    <ul>
+      <li><em>Export Camera File</em>: This will output a Pickle (*.pkl) file in the Output Directory with the calculated camera fields of view (useful for reprocessing to avoid waiting during subsequent processing)</li>
+      <li><em>Use Precalc’d Camera</em>: If, in a previous run, you exported the camera file above you can input the Pickle file here to bypass the camera FOV processing.</li>
+    </ul>
+  </li>
+  <li><strong>Sensor File</strong>: The sensor CSV file.</li>
+  <li><strong>Output File</strong>: Forth is the output file.
+    <ul>
+      <li>I use something like  <code class="highlighter-rouge">siteName_CORRECTED.csv</code></li>
+    </ul>
+  </li>
+  <li><strong>Extra Output Options</strong>:
+    <ul>
+      <li><em>Small Angle Approx</em>: This will add an extra column to the output using the Small Angle Approximation for refraction correction <code class="highlighter-rouge">1.34 x Apparent_Depth</code> (Woodget et al., 2015)</li>
+      <li><em>Extra Point Stat</em>: This will add an extra columns with additional statistics about the corrected depth (h).
+        <ul>
+          <li>Standard Dev., Median, Min/Max, a range of percentile ranks, and interquartile ranges</li>
+        </ul>
+      </li>
+      <li><em>Extra Camera Outputs</em>: Useful for error analysis (see below), this outputs a number of different files relating to the master camera visibility calculations, including raw outputs for corrected depths and elevations. This is meant as a debugging output, so only for the first batch of 10,000 points is output.</li>
+      <li><em>Filtered depth values</em>: <strong>IMPORTANT</strong>
+        <ul>
+          <li>Add additional columns: <code class="highlighter-rouge">h_filt</code> and <code class="highlighter-rouge">corElev_avg_filt</code></li>
+          <li>Recent trials/research (by me) have demonstrated that filtering some of the extreme values (high camera angles, points far from the camera) significantly improves accuracy. I’d suggest trying the defaults 35° off nadir and 100 meters, as a first cut, but feel free to play…</li>
+        </ul>
+      </li>
+    </ul>
+  </li>
+  <li>The ‘OK’ button will start the…
+    <ul>
+      <li>Processing the camera’s instantaneous fields of view first (This takes a while…)</li>
+      <li>Then processing points in batches.</li>
+      <li>The progress bars are for show, they don’t generally work…in your command line there is feedback on the progress</li>
+    </ul>
+  </li>
+</ol>
+
+<p>When the script is finished, it will report how many points were processed and approximately how long it took. You can exit the window or hit the ‘Cancel’ button.</p>
+
+<h4 id="examining-the-results">Examining the results</h4>
+
+<p>Open the output file in CloudCompare</p>
+
+<ul>
+  <li>The ‘Open ASCII File’ import window will open</li>
+  <li>The header names will be in the first line, note the column number of ‘corElev_avg’</li>
+  <li>At the bottom, separator is comma(,) and skip line = 1 and check ‘extract scalar fields from first line’
+    <ul>
+      <li>CC will try to make the third column ‘Z’. With the drop downs, reassign ‘Z’ to the ‘corElev_avg’ column</li>
+    </ul>
+  </li>
+  <li>If you have extra columns…
+    <ul>
+      <li>You can set RGB columns, if they are not automatically interpreted</li>
+      <li>Make sure none of the columns are interpreted as  <code class="highlighter-rouge">Nx,Ny,Nz</code>. These are the “normal” directions (the surface orientation of the point). Change these columns to “Scalar”. (That is, unless you do have normals stored as part of the point cloud, but you will most likely not have these fields).</li>
+    </ul>
+  </li>
+</ul>
+
+<p>The cloud should be shown in the viewer. You can change the scalar field to ‘h,avg’ to display depth, or change the colors to RGB (if you have them in your data).</p>
+
+<h4 id="and-thats-your-data-corrected-for-refraction-i-would-suggest-doing-some-error-analysis-before-going-too-far-a-discussion-of-error-is-a-topic-for-another-tutorial-however">And that’s your data corrected for refraction. I would suggest doing some error analysis before going too far, a discussion of error is a topic for another tutorial, however…</h4>
+
+<h2 id="basic-error-analysis">Basic Error Analysis</h2>
+<p>You will need independently collected elevation data for the bed of your stream/waterbody</p>
+<ol>
+  <li>Load your surveyed validation points into CloudCompare</li>
+  <li>Following a similar workflow as the <a href="https://geojames.github.io/pyBathySfM/#step-2">Point Cloud Processing</a> above.
+    <ul>
+      <li>Add a Point to Mesh distance to the the water surface (name the scalar <code class="highlighter-rouge">w_surf</code>)</li>
+    </ul>
+  </li>
+  <li>Add a scalar field for the uncorrected elevation from the SfM dataset to your validation points
+    <ul>
+      <li>Can be done in the raster world through a GIS or some other nearest neighbor attribute transfer</li>
+      <li>Make sure you name the attribute <code class="highlighter-rouge">sfm_z</code></li>
+    </ul>
+  </li>
+  <li>You can then run the enhanced validation points through the bathymetric correction like you would a full point cloud.</li>
+  <li>Tada! you have directly comparable error stats.</li>
+</ol>
+
+<h5 id="references">References</h5>
+<ul>
+  <li>Dietrich JT. 2017. Bathymetric Structure-from-Motion: extracting shallow stream bathymetry from multi-view stereo photogrammetry. Earth Surface Processes and Landforms <strong>42</strong> : 355–364. DOI: <a href="https://doi.org/10.1002/esp.4060">10.1002/esp.4060</a></li>
+  <li>Woodget AS, Carbonneau PE, Visser F, Maddock IP. 2015. Quantifying submerged fluvial topography using hyperspatial resolution UAS imagery and structure from motion photogrammetry. Earth Surface Processes and Landforms <strong>40</strong> : 47–64. DOI: <a href="https://doi.org/10.1002/esp.3613">10.1002/esp.3613</a></li>
+</ul>
+
+<hr />
+<p><a href="https://geojames.github.io/pyBathySfM/#top">Top</a> : <a href="https://geojames.github.io/pyBathySfM/#step-1">SfM Collection and Processing</a> : <a href="https://geojames.github.io/pyBathySfM/#step-2">Point Cloud Processing</a> : <a href="https://geojames.github.io/pyBathySfM/#step-3">Data Prep</a> : <a href="https://geojames.github.io/pyBathySfM/#step-4">Running the Script</a></p>
+
+
+      <footer class="site-footer">
+        
+          <span class="site-footer-owner"><a href="https://github.com/geojames/pyBathySfM">pyBathySfM</a> is maintained by <a href="https://github.com/geojames">geojames</a>.</span>
+        
+        <span class="site-footer-credits">This page was generated by <a href="https://pages.github.com">GitHub Pages</a>.</span>
+      </footer>
+    </section>
+
+    
+  </body>
+</html>

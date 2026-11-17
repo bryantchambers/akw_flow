@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s);
-const map=L.map('map',{maxZoom:24,preferCanvas:true}).setView([13.43,103.83],12);
+const map=L.map('map',{maxZoom:24,zoomSnap:.25,preferCanvas:true}).setView([13.4125,103.867],15);
 for(const [name,z] of [['nativeHeight',310],['nativeOutput',330],['nativeGrid',345],['referenceDepth',350],['nativeFeatures',420],['referenceFlow',440],['nativeReaches',430],['nativeNodes',460],['nativeArrows',450]]){map.createPane(name);map.getPane(name).style.zIndex=z;}
 const imagery=L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:24,maxNativeZoom:17,attribution:'Esri, Vantor, Earthstar Geographics, GIS User Community'}).addTo(map);
 let state,footprint,heightLayer,outputLayer,featureLayer,bankLayer,cellMarker,displayedSnapshot=null,fitDone=false,faceVersion=0,cellVersion=0,faceAbort,comparisonData,referenceData,lastFaceData;
@@ -7,6 +7,25 @@ const arrowGroup=L.layerGroup().addTo(map),gridGroup=L.layerGroup().addTo(map),r
 const faceCanvas=L.canvas({pane:'nativeArrows'}),gridCanvas=L.canvas({pane:'nativeGrid'}),referenceCanvas=L.canvas({pane:'referenceFlow'}),referenceDepthCanvas=L.canvas({pane:'referenceDepth'});
 let preflightQuality='';
 const endpoint='/api/regional-native/';
+let siteBounds=null,fitTarget=null,applyingView=false,resizeTimer;
+L.control.scale({imperial:false,maxWidth:160}).addTo(map);
+function fitView(bounds,target){
+ if(!bounds)return;
+ applyingView=true;map.invalidateSize({pan:false});
+ map.fitBounds(bounds,{animate:false,padding:[28,28],maxZoom:19});
+ applyingView=false;fitTarget=target;displayScale();
+}
+function fitSite(){if(siteBounds){fitView(siteBounds.pad(.10),'site');return true;}return false;}
+map.on('movestart zoomstart',()=>{if(!applyingView)fitTarget=null;});
+// Layout and tunnel/browser resizing must not leave Leaflet using stale dimensions.
+new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{
+ if(!$('#map').clientWidth||!$('#map').clientHeight)return;
+ applyingView=true;map.invalidateSize({pan:false});applyingView=false;
+ if(fitTarget==='site')fitSite();
+ else if(fitTarget==='survey'&&state?.manifest)fitView(state.manifest.bounds_lonlat,'survey');
+ displayScale();
+},120);}).observe($('#map'));
+
 function selectedCase(){return $('#rainfall-case').value;}
 function withCase(url){const name=selectedCase();return name?url+(url.includes('?')?'&':'?')+'case='+encodeURIComponent(name):url;}
 function updateDownloadLinks(){for(const a of document.querySelectorAll('a[href^="/api/water-network/download/"]'))a.href=withCase(a.getAttribute('href').split('?')[0]);}
@@ -37,7 +56,7 @@ async function refresh(){try{
  const q=state.verification;
  $('#native-quality').textContent=q?`Native export checks passed. ${q.faces_with_froude_over_one_and_face_depth_at_least_1cm?.toLocaleString()??'Uncounted'} faces at least 1 cm deep exceed Froude 1 and require review. Very shallow films have additional limitations. This is not predictive hydraulic validation.`:(preflightQuality||'Export and hydraulic-regime checks pending.');
  $('#native-budget').textContent=m.budget?JSON.stringify({water:m.budget,tracer:m.tracer_budget},null,2):'Final result still computing.';
- if(!fitDone){map.fitBounds(m.bounds_lonlat,{animate:false});fitDone=true;footprint=L.rectangle(m.bounds_lonlat,{color:'#777',weight:2,fill:false,dashArray:'6 5'}).addTo(map);rebuildLayers();}
+ if(!fitDone){fitSite();fitDone=true;footprint=L.rectangle(m.bounds_lonlat,{color:'#777',weight:2,fill:false,dashArray:'6 5'}).addTo(map);rebuildLayers();}
  const exportLink=$('#native-raster-export');exportLink.setAttribute('aria-disabled',m.status!=='complete');exportLink.style.opacity=m.status==='complete'?'1':'.45';exportLink.onclick=e=>{if(m.status!=='complete')e.preventDefault();};
  const hasFinal=m.status==='complete'&&m.snapshots.some(s=>s.key==='final');
  if(!hasFinal&&Array.from($('#native-snapshot').options).some(o=>o.value==='final')){for(const option of Array.from($('#native-snapshot').options))if(option.value==='final')option.remove();$('#native-snapshot').value='initial';rebuildLayers();}
@@ -114,9 +133,14 @@ $('#native-height-alpha').oninput=()=>heightLayer?.setOpacity(Number($('#native-
 $('#native-output-alpha').oninput=()=>outputLayer?.setOpacity(Number($('#native-output-alpha').value)/100);
 for(const id of ['native-arrows','native-grid','native-idle','native-minimum-q','native-overview-faces'])$('#'+id).onchange=loadFaces;
 $('#native-reference').onchange=renderReference;
-$('#native-fit').onclick=()=>{if(state?.manifest)map.fitBounds(state.manifest.bounds_lonlat,{animate:false});};
-$('#native-pilot-area').onclick=async()=>{if(!comparisonData)await loadComparison();if(comparisonData){map.fitBounds(comparisonData.pilot_bounds_lonlat,{animate:false});return;}try{const r=await fetch('/api/channel-inspector/terrain_flow.json'),p=await r.json();const points=p.nodes.flatMap(n=>n.geometry.coordinates[0].map(c=>[c[1],c[0]]));map.fitBounds(L.latLngBounds(points),{animate:false});}catch(e){$('#native-comparison').textContent=e.message;}};
-$('#native-cell-zoom').onclick=()=>map.setZoom(23,{animate:false});
+$('#native-site').onclick=fitSite;
+$('#native-fit').onclick=()=>{if(state?.manifest)fitView(state.manifest.bounds_lonlat,'survey');};
+$('#native-pilot-area').onclick=async()=>{if(!comparisonData)await loadComparison();if(comparisonData){fitView(comparisonData.pilot_bounds_lonlat,'pilot');return;}try{const r=await fetch('/api/channel-inspector/terrain_flow.json'),p=await r.json();const points=p.nodes.flatMap(n=>n.geometry.coordinates[0].map(c=>[c[1],c[0]]));fitView(L.latLngBounds(points),'pilot');}catch(e){$('#native-comparison').textContent=e.message;}};
+$('#native-cell-zoom').onclick=async()=>{
+ if(cellMarker){map.setView(cellMarker.getLatLng(),23,{animate:false});return;}
+ if(map.getZoom()<16)await $('#native-pilot-area').onclick();
+ map.setZoom(23,{animate:false});
+};
 $('#native-focus-flow').onclick=()=>{
  const list=(lastFaceData?.faces||[]).filter(f=>Math.abs(f.discharge_m3_s)>Math.max(Number($('#native-minimum-q').value),1e-15));if(!list.length)return;
  const f=list.reduce((a,b)=>Math.abs(a.discharge_m3_s)>Math.abs(b.discharge_m3_s)?a:b);
@@ -129,6 +153,10 @@ $('#native-refresh').onclick=()=>{refresh();loadComparison();loadFaces();};
 fetch('/api/channel-inspector/inspector.json').then(r=>{if(!r.ok)throw Error('Mapped feature layer unavailable');return r.json();}).then(data=>{
  const waterKinds=new Set(['Canal','Water','Temple Moat','Pond']),water=data.features.filter(f=>waterKinds.has(f.properties.kind)),banks=data.features.filter(f=>!waterKinds.has(f.properties.kind));
  const options={pane:'nativeFeatures',style:f=>({pane:'nativeFeatures',color:{Canal:'#00bac8',Water:'#ff941f','Temple Moat':'#a66be2',Pond:'#318eff','Pond Bank':'#c6b100','Raised Linear':'#dd559e'}[f.properties.kind]||'#777',weight:1.6,fillOpacity:0}),onEachFeature:(f,l)=>l.bindTooltip(`Mapped ${f.properties.kind} · ${f.properties.fid}; geometry is not proof of current flow.`)};
+ // These two mapped moat components enclose the Angkor Wat temple site.
+ const siteFeatures=water.filter(f=>['ANG_F_00079','ANG_F_00081'].includes(f.properties.fid));
+ if(siteFeatures.length){siteBounds=L.geoJSON(siteFeatures).getBounds();$('#native-site').disabled=false;
+  if(!fitTarget&&map.getZoom()===15)fitSite();window.regionalSiteReady=true;}
  featureLayer=L.geoJSON(water,options);bankLayer=L.geoJSON(banks,options);syncBaseLayers();$('#native-features-status').textContent=`${water.length.toLocaleString()} mapped water features. Dry channels keep their outlines; orange arrows require computed flow.`;
  }).catch(e=>{$('#native-features-status').textContent=e.message;});
 refresh();loadComparison();setInterval(refresh,15000);displayScale();
@@ -184,3 +212,25 @@ async function refreshRainfall(){try{
 $('#rainfall-case').onchange=()=>{$('#native-reference').checked=false;referenceGroup.clearLayers();faceVersion++;cellVersion++;networkVersion++;networkStamp='';faceAbort?.abort();arrowGroup.clearLayers();gridGroup.clearLayers();reachGroup.clearLayers();nodeGroup.clearLayers();portGroup.clearLayers();comparisonData=null;displayedSnapshot=null;window.waterNetworkReady=false;window.regionalNativeReady=false;preflightQuality='';updateDownloadLinks();refresh();refreshNetwork();};
 $('#rainfall-change-colours').onchange=loadNetwork;
 refreshRainfall();setInterval(refreshRainfall,15000);
+
+// Keep the native map and its selected scenario alive when inspecting context data.
+function selectWorkspaceView(view){
+ const context=view==='terrain',frame=$('#terrain-context-frame');
+ $('#hydraulic-workspace').hidden=context;$('#terrain-context-workspace').hidden=!context;
+ $('#workspace-hydraulics').setAttribute('aria-pressed',String(!context));
+ $('#workspace-terrain').setAttribute('aria-pressed',String(context));
+ $('#workspace-view-note').textContent=context?'Supporting 3D terrain · source and display resolution vary; no active regional hydraulic overlay.':'Active hydraulic output · native 0.5 m grid, saved rainfall and cell-face flows.';
+ if(context&&!frame.getAttribute('src')){
+  const query=new URLSearchParams(location.search),source=query.get('terrain');
+  const terrain=['copernicus','topsar_detail','topsar_overview'].includes(source)?source:'topsar_detail';
+  frame.src='/model-view?embedded=1&terrain='+terrain;
+ }
+ const url=new URL(location.href);if(context)url.searchParams.set('view','terrain');else url.searchParams.delete('view');history.replaceState(null,'',url);
+ if(!context)requestAnimationFrame(()=>map.invalidateSize({pan:false}));
+ window.regionalWorkspaceView=context?'terrain':'hydraulics';
+}
+$('#workspace-hydraulics').onclick=()=>selectWorkspaceView('hydraulics');
+$('#workspace-terrain').onclick=()=>selectWorkspaceView('terrain');
+selectWorkspaceView(new URLSearchParams(location.search).get('view'));
+
+$('#terrain-context-frame').addEventListener('load',()=>{const url=new URL($('#terrain-context-frame').contentWindow.location.href);if(url.pathname!=='/model-view')return;url.searchParams.delete('embedded');$('#terrain-standalone').href=url.pathname+url.search;});

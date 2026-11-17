@@ -1,0 +1,89 @@
+{
+  "purpose": "Bounded RGB bathymetry assessment; independent provenance, not shared acquisition manifest",
+  "retrieval_method": "HTTPS GET; one request per listed URL, no automatic retry; complete response saved only on success and expected content type",
+  "sources": [
+    {
+      "id": "legleiter_2021_orbyt",
+      "url": "https://pubs.usgs.gov/publication/70220311",
+      "filename": "legleiter_2021_orbyt_usgs.html",
+      "title": "The optical river bathymetry toolkit",
+      "doi": "10.1002/rra.3773",
+      "retrieved_at_utc": "2026-11-16T13:57:23.305364+00:00",
+      "status_code": 200,
+      "final_url": "https://pubs.usgs.gov/publication/70220311",
+      "content_type": "text/html; charset=utf-8",
+      "bytes": 50490,
+      "path": "assets/metadata/rgb_bathymetry_sources/legleiter_2021_orbyt_usgs.html",
+      "sha256": "8ad802f9f15097d010f93b9651733f5bfe6bc49925df85ead29b8b0303abf1a5",
+      "status": "saved"
+    },
+    {
+      "id": "legleiter_2021_orbyt_full",
+      "url": "https://onlinelibrary.wiley.com/doi/full/10.1002/rra.3773",
+      "filename": "legleiter_2021_orbyt_article.html",
+      "title": "The optical river bathymetry toolkit",
+      "doi": "10.1002/rra.3773",
+      "retrieved_at_utc": "2026-11-16T13:57:23.306927+00:00",
+      "status_code": 403,
+      "final_url": "https://onlinelibrary.wiley.com/doi/full/10.1002/rra.3773",
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 5563,
+      "status": "not_saved_http_or_content_mismatch"
+    },
+    {
+      "id": "kim_2024_physics_sdb",
+      "url": "https://www.mdpi.com/2072-4292/16/5/843/pdf",
+      "filename": "kim_2024_physics_based_sdb.pdf",
+      "title": "Physics-Based Satellite-Derived Bathymetry (SDB) Using Landsat OLI Images",
+      "doi": "10.3390/rs16050843",
+      "retrieved_at_utc": "2026-11-16T13:57:23.307672+00:00",
+      "status_code": 403,
+      "final_url": "https://www.mdpi.com/2072-4292/16/5/843/pdf",
+      "content_type": "text/html",
+      "bytes": 406,
+      "status": "not_saved_http_or_content_mismatch"
+    },
+    {
+      "id": "dietrich_2017_bathymetric_sfm",
+      "url": "https://onlinelibrary.wiley.com/doi/abs/10.1002/esp.4060",
+      "filename": "dietrich_2017_bathymetric_sfm.html",
+      "title": "Bathymetric Structure-from-Motion: extracting shallow stream bathymetry from multi-view stereo photogrammetry",
+      "doi": "10.1002/esp.4060",
+      "retrieved_at_utc": "2026-11-16T13:57:23.308301+00:00",
+      "status_code": 403,
+      "final_url": "https://onlinelibrary.wiley.com/doi/abs/10.1002/esp.4060",
+      "content_type": "text/html; charset=UTF-8",
+      "bytes": 5560,
+      "status": "not_saved_http_or_content_mismatch"
+    },
+    {
+      "id": "dietrich_pybathysfm_author",
+      "url": "https://geojames.github.io/pyBathySfM/",
+      "filename": "dietrich_pybathysfm_author.html",
+      "title": "pyBathySfM author method/software documentation",
+      "retrieved_at_utc": "2026-11-16T13:57:23.308850+00:00",
+      "status_code": 200,
+      "final_url": "https://geojames.github.io/pyBathySfM/",
+      "content_type": "text/html; charset=utf-8",
+      "bytes": 29865,
+      "path": "assets/metadata/rgb_bathymetry_sources/dietrich_pybathysfm_author.html",
+      "sha256": "adffa50a5e1baf173c1933bb1d8d0c1d36f81fc0715ae5e9d1b96027147b4391",
+      "status": "saved"
+    },
+    {
+      "id": "kim_2024_physics_sdb_usgs",
+      "url": "https://pubs.usgs.gov/publication/70251788",
+      "filename": "kim_2024_physics_sdb_usgs.html",
+      "title": "Physics-based satellite-derived bathymetry (SDB) using Landsat OLI images",
+      "doi": "10.3390/rs16050843",
+      "retrieved_at_utc": "2026-11-16T13:57:54.961614+00:00",
+      "status_code": 200,
+      "final_url": "https://pubs.usgs.gov/publication/70251788",
+      "content_type": "text/html; charset=utf-8",
+      "bytes": 52348,
+      "path": "assets/metadata/rgb_bathymetry_sources/kim_2024_physics_sdb_usgs.html",
+      "sha256": "2ae4dbddda1cdf300cbefbe0131844f2f49ea960f83963d6f8110d891c4d07ff",
+      "status": "saved"
+    }
+  ]
+}

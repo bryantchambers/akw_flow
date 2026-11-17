@@ -110,5 +110,12 @@
     "valid_pdf": true,
     "first_page_excerpt": "Geosci. Model Dev., 18, 9827\u20139854, 2025\nhttps://doi.org/10.5194/gmd-18-9827-2025\n\u00a9 Author(s) 2025. This work is distributed under\nthe Creative Commons Attribution 4.0 License.\nDevelopment and technical paper\nLISFLOOD-FP 8.2: GPU-accelerated multiwavelet discontinuous\nGalerkin solver with dynamic resolution adaptivity for rapid,\nmultiscale \ufb02ood simu",
     "visual_identity_checked": false
+  },
+  {
+    "path": "manuscripts/usgs_jobson_1996_traveltime_dispersion.pdf",
+    "pages": 72,
+    "valid_pdf": true,
+    "first_page_excerpt": "Prediction of Traveltime and Longitudinal\nDispersion in Rivers and Streams\nBy Harvey E. Jobson\n",
+    "visual_identity_checked": false
   }
 ]

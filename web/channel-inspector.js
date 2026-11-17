@@ -38,7 +38,6 @@ function setFlow(result){
  if(result.version!==2)throw Error('This workspace accepts fixed-terrain 2D results only.');
  flowData=result;
  for(const id of ['flow-time','flow-alpha','flow-visible'])$('#'+id).disabled=false;
- $('#run-flow').disabled=$('#model-scope').value!=='terrain';
  $('#flow-config').value=JSON.stringify(result.parameters,null,2);
  $('#flow-time').max=result.frames.length-1;$('#flow-time').value=result.frames.length-1;
  renderFlow();window.channelFlowReady=true;
@@ -64,17 +63,6 @@ $('#layered-view').onclick=()=>{networkMode=false;for(const s of Object.values(s
 for(const id of ['flow-time','flow-alpha','flow-visible'])$('#'+id).addEventListener('input',renderFlow);
 $('#model-scope').onchange=loadFlow;
 $('#quick-model-scope').onchange=()=>{$('#model-scope').value=$('#quick-model-scope').value;loadFlow();};
-$('#run-flow').onclick=async()=>{
- const button=$('#run-flow');button.disabled=true;
- try{
-  if($('#model-scope').value!=='terrain')throw Error('Matched studies are saved reference runs.');
-  const config=JSON.parse($('#flow-config').value);$('#flow-status').textContent='Solving fixed-terrain pilot…';
-  const response=await fetch('/api/terrain-flow/simulate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(config)});
-  const result=await response.json();if(!response.ok)throw Error(result.error||'Run failed');setFlow(result);
- }catch(e){$('#flow-status').textContent=e.message;}
- finally{button.disabled=$('#model-scope').value!=='terrain';}
-};
-
 const terrainDepthCanvas=L.canvas({pane:'flowDepth'}),terrainFaceCanvas=L.canvas({pane:'flowNetwork'});
 function renderTerrainFlow(){
  flowGroup.clearLayers();if(!flowData||!$('#flow-visible').checked)return;
@@ -108,7 +96,7 @@ function renderTerrainFlow(){
  $('#graph-stats').textContent=`Fixed-terrain 2D pilot · ${flowData.nodes.length} cells at ${flowData.parameters.grid_spacing_m} m · ${flowData.edges.length} actual shared faces · ${active} flowing at this time. 0.5 m source terrain.`;
  $('#flow-budget').textContent=JSON.stringify({water:flowData.budget,unit_tracer:flowData.tracer_budget},null,2);
  if(typeof renderTerrainReview==='function')renderTerrainReview();
- $('#flow-status').textContent=`${flowData.parameters.duration_s}-second hypothetical rise and recession. No erosion. ${['terrain10','terrain5'].includes($('#model-scope').value)?'Saved comparison run; rebuild with scripts/build_terrain_refinement.py.':'Edit the configuration below and run, or use configs/terrain_flow.json.'} Local-inertial research prototype; not calibrated.`;
+ $('#flow-status').textContent=`${flowData.parameters.duration_s}-second hypothetical rise and recession. No erosion. ${['terrain10','terrain5'].includes($('#model-scope').value)?'Saved comparison run; rebuild with scripts/build_terrain_refinement.py.':'Archived saved run; parameters are read-only.'} Local-inertial research prototype; not calibrated.`;
 }
 $('#terrain-metric').onchange=renderFlow;
 $('#terrain-faces').onchange=renderFlow;

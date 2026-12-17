@@ -424,6 +424,9 @@ def save(request):
         if type(request.get('expected_revision')) is not int or request['expected_revision'] != data['revision']:
             raise Conflict('Review revision changed; reload before saving; your form has been retained')
         before = data['records'].get(record['id'])
+        # A model-team assessment must not discard returned field evidence.
+        if before and 'expert_responses' in before:
+            record['expert_responses'] = copy.deepcopy(before['expert_responses'])
         if triage is None and before and 'triage' in before:
             record['triage'] = copy.deepcopy(before['triage'])
         if before and any(before[k] != record[k] for k in ('origin', 'candidate_type', 'geometry', 'source_refs')):

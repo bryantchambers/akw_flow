@@ -1,0 +1,14 @@
+{
+  "source_chirps_monthly_1991_2024.csv": {
+    "retrieval_url": "https://upwell.pfeg.noaa.gov/erddap/griddap/chirps20GlobalMonthlyP05.csv?precip[(1991-01-01T00:00:00Z):1:(2024-12-01T00:00:00Z)][(13.425)][(103.875)]",
+    "sha256": "b09bd208cb199d47317b79442229145e9028cfadcf1fe43cd7f7d6c2aa3c0ced"
+  },
+  "source_chirps_daily_nine_available_years.csv": {
+    "retrieval_url": "https://upwell.pfeg.noaa.gov/erddap/griddap/chirps20GlobalDailyP05.csv?precip[(1991-01-01T00:00:00Z):1:(2024-12-31T00:00:00Z)][(13.425)][(103.875)]",
+    "sha256": "0cc1e7b37f6d1112feb5136c45ff86bfdc51308a880146b05226ff75741ac890"
+  },
+  "source_era5_daily_1991_2024.json": {
+    "retrieval_url": "https://archive-api.open-meteo.com/v1/archive?latitude=13.4125&longitude=103.867&start_date=1991-01-01&end_date=2024-12-31&daily=precipitation_sum&models=era5&timezone=Asia%2FPhnom_Penh&cell_selection=nearest",
+    "sha256": "779ba8257ae2dbc828b559237b09529cc49013856ab9007f327a55927e919913"
+  }
+}

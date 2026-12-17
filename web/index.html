@@ -5,13 +5,15 @@
 <title>Angkor · Waterways Research Inventory</title>
 <meta name="description" content="Evidence, datasets and acquisition priorities for reconstructing Angkor’s waterways and modelling bacterial transport.">
 <link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
+<script src="/preliminary-dashboard.js" defer></script>
+<script src="/monsoon-dashboard.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <aside class="sidebar">
 <a class="brand" href="#overview" aria-label="Angkor inventory overview"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 29h32M8 25h24M12 21h16M16 17h8M19 6h2v7h-2zM9 23v-5h4v5M27 23v-5h4v5M17 21v-8h6v8"/></svg><span>ANGKOR<small>WATERWAYS RESEARCH</small></span></a>
 <div class="nav-label">RESEARCH WORKSPACE</div>
-<nav aria-label="Main navigation"><a class="active" href="#overview"><span>◈</span> Overview</a><a href="#library"><span>▤</span> Resource library <b id="nav-count">—</b></a><a href="/regional-terrain"><span>▧</span> Regional flow &amp; rainfall <b>0.5 m</b></a><a href="/transport-model"><span>≈</span> Transport workbench</a><a href="#needs"><span>⊕</span> What we need</a><a href="#pathway"><span>↗</span> Research pathway</a></nav>
+<nav aria-label="Main navigation"><a class="active" href="#overview"><span>◈</span> Overview</a><a href="#preliminary-run"><span aria-hidden="true">◉</span> Preliminary run</a><a href="#monsoon"><span aria-hidden="true">◉</span> Monsoon scenarios</a><a href="#library"><span>▤</span> Resource library <b id="nav-count">—</b></a><a href="/regional-terrain"><span>▧</span> Regional flow &amp; rainfall <b>0.5 m</b></a><a href="/transport-model"><span>≈</span> Transport workbench</a><a href="#needs"><span>⊕</span> What we need</a><a href="#pathway"><span>↗</span> Research pathway</a></nav>
 <div class="sidebar-note"><span class="status-dot"></span> Collection established<p>Context terrain acquired.<br>Historical geometry next.</p><a href="/assets/README.md" target="_blank" rel="noopener">Collection inventory ↗</a></div>
 <div class="sidebar-note"><a href="/channel-inspector">Archive · pilot diagnostics ↗</a><p>Historical saved runs · read-only</p></div>
 <footer class="side-footer">QMODEL / ANGKOR<br><span>Archaeology → hydraulics → ecology</span></footer>
@@ -27,6 +29,69 @@
 <article class="position-card"><div class="eyebrow">CURRENT POSITION</div><h2>Fixed terrain.<br>Inspect water movement.</h2><p>Compare rainfall scenarios, water depths and reach directions on the regional 0.5 m grid. The regional workspace also includes a 3D terrain context view. Saved small-area pilot checks remain in the archive. Historical bathymetry, starting water levels and regional forcing still need evidence and validation.</p><div class="position-footer"><span class="pill available">Literature & methods acquired</span><a href="#library">Browse the evidence →</a></div></article>
 <article class="network-card"><div class="diagram-label"><span>THE MODEL WE ARE BUILDING TOWARD</span><span>CONCEPTUAL</span></div><svg class="network" viewBox="0 0 480 205" role="img" aria-label="Conceptual diagram of upstream water dividing between a channel and storage basin and recombining downstream; not a map of Angkor"><defs><linearGradient id="water" x1="0" x2="1"><stop stop-color="#7bacaa"/><stop offset="1" stop-color="#266961"/></linearGradient></defs><g stroke="#cddbd6" stroke-width="1"><path d="M0 50h480M0 100h480M0 150h480M60 0v205M120 0v205M180 0v205M240 0v205M300 0v205M360 0v205M420 0v205"/></g><g fill="none" stroke="url(#water)" stroke-width="5" stroke-linecap="round"><path d="M20 102h65q28 0 47-34t45-34h38q33 0 50 29t42 31h31q32 0 53 21t68 21"/><path d="M85 102q30 0 49 38t48 38h57q31 0 47-36t52-48"/></g><rect x="176" y="157" width="67" height="40" rx="10" fill="#c9dfd8" stroke="#367a6e" stroke-width="2"/><g fill="#f8faf6" stroke="#367a6e" stroke-width="3"><circle cx="85" cy="102" r="8"/><circle cx="338" cy="94" r="8"/><circle cx="215" cy="34" r="6"/></g><g fill="#365d56" font-family="system-ui,sans-serif" font-size="11"><text x="15" y="80">INFLOW</text><text x="174" y="14">CHANNEL</text><text x="179" y="143">STORAGE</text><text x="365" y="170">RECEIVING WATER</text></g></svg><p>Connectivity + geometry + water balance<br><strong>→ travel time, dilution and retention</strong></p></article>
 </div>
+</section>
+<section id="preliminary-run" class="section" aria-labelledby="preliminary-title">
+  <div class="section-head">
+    <div>
+      <h2 id="preliminary-title">Unauthenticated preliminary run</h2>
+      <p>Angkor Wat moat on a 2 m grid. Compare 15, 30 and 60 mm/h storms over 24 simulated hours.</p>
+    </div>
+    <a class="button" href="/preliminary-results/README.md" target="_blank" rel="noopener">Run notes ↗</a>
+  </div>
+  <div class="preliminary-panel">
+    <div class="preliminary-controls" role="group" aria-label="Select a preliminary run view">
+      <button type="button" data-result="response" aria-pressed="true" aria-controls="preliminary-figure">Storm response</button>
+      <button type="button" data-result="animation" aria-pressed="false" aria-controls="preliminary-figure">Play pulse and ponding</button>
+      <button type="button" data-result="pools" aria-pressed="false" aria-controls="preliminary-figure">Persistent pools</button>
+      <button type="button" data-result="losses" aria-pressed="false" aria-controls="preliminary-figure">Retention and water loss</button>
+      <button type="button" data-result="setup" aria-pressed="false" aria-controls="preliminary-figure">Model setup</button>
+    </div>
+    <figure class="preliminary-figure">
+      <figcaption class="preliminary-caption">
+        <span id="preliminary-caption">Moat storage, tagged water remaining in the domain, and tagged water arriving in the moat.</span>
+        <a id="preliminary-full" href="/preliminary-results/storm_response.png" target="_blank" rel="noopener">Open full size ↗</a>
+      </figcaption>
+      <p id="preliminary-status" role="status" hidden></p>
+      <img id="preliminary-figure" src="/preliminary-results/storm_response.png" width="1440" height="1280"
+           loading="lazy" decoding="async" alt="Moat storage and tagged water arrival for the three storms">
+    </figure>
+    <details class="preliminary-downloads">
+      <summary>Download tables and GIS layers</summary>
+      <div>
+        <a href="/preliminary-results/scenario_water_budgets.csv">Water budgets CSV</a>
+        <a href="/preliminary-results/persistent_pool_candidates.csv">Pool candidates CSV</a>
+        <a href="/preliminary-results/low_hydrology.tif">Low storm GeoTIFF</a>
+        <a href="/preliminary-results/medium_hydrology.tif">Medium storm GeoTIFF</a>
+        <a href="/preliminary-results/high_hydrology.tif">High storm GeoTIFF</a>
+        <a href="/preliminary-results/pooling_agreement.tif">Pooling agreement GeoTIFF</a>
+      </div>
+    </details>
+  </div>
+</section>
+<section id="monsoon" class="section" aria-labelledby="monsoon-title">
+  <div class="section-head">
+    <div><h2 id="monsoon-title">Monsoon scenarios</h2>
+      <p>Compare a one-hour burst with a day of steady rain, then inspect historical forcing and estimated moat response.</p></div>
+  </div>
+  <div class="preliminary-panel">
+    <p id="monsoon-status" role="status">Reading run status…</p>
+    <div id="monsoon-published" hidden>
+      <label for="monsoon-suite">Verified run</label>
+      <select id="monsoon-suite"></select>
+      <div class="preliminary-controls" id="monsoon-views" role="group" aria-label="Select monsoon result"></div>
+      <figure class="preliminary-figure">
+        <figcaption class="preliminary-caption"><span id="monsoon-caption"></span>
+          <a id="monsoon-full" target="_blank" rel="noopener">Open full size ↗</a>
+        </figcaption>
+        <p id="monsoon-image-status" role="status" hidden></p>
+        <img id="monsoon-figure" hidden decoding="async" loading="lazy" alt="">
+      </figure>
+      <details class="preliminary-downloads"><summary>Download case budgets, forcing and GeoTIFFs</summary>
+        <div id="monsoon-downloads"></div></details>
+    </div>
+    <details class="preliminary-downloads" id="monsoon-forcing" hidden><summary>Download historical forcing and event catalogue</summary>
+      <div id="monsoon-forcing-links"></div></details>
+  </div>
 </section>
 <section id="library" class="section">
 <div class="section-head"><div><div class="eyebrow">01 / AVAILABLE EVIDENCE</div><h2>Resource library</h2><p>Open the local files and see how each supports the model.</p></div><label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12 12 5 5"/></svg><input id="search" type="search" placeholder="Search title, author, purpose…" aria-label="Search resources"></label></div>

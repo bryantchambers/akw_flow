@@ -5,6 +5,7 @@ import gzip
 import json
 import mimetypes
 import os
+import re
 import shutil
 import threading
 from datetime import datetime, timezone
@@ -16,6 +17,34 @@ ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / 'assets'
 WEB = ROOT / 'web'
 FLOW_LOCK = threading.Lock()
+PRELIMINARY_RESULTS = ROOT / 'knowledge/Fixed-terrain model/Unauthenticated preliminary run'
+PRELIMINARY_DOWNLOADS = {
+    'README.md', 'scenario_water_budgets.csv', 'persistent_pool_candidates.csv',
+    'low_hydrology.tif', 'medium_hydrology.tif', 'high_hydrology.tif', 'pooling_agreement.tif',
+}
+PRELIMINARY_FIGURES = {
+    'model_setup.png', 'storm_response.png', 'persistent_pool_candidates.png',
+    'retention_and_water_loss.png', 'storm_pulse_and_ponding.gif',
+}
+
+
+def preliminary_result_file(name):
+    """Find a published derivative, excluding working runs and raw inputs."""
+    if name not in PRELIMINARY_DOWNLOADS | PRELIMINARY_FIGURES:
+        raise FileNotFoundError
+    root = PRELIMINARY_RESULTS.resolve()
+    for candidate in sorted(root.glob('unauthenticated_*/verification.json'), reverse=True):
+        if not re.fullmatch(r'unauthenticated_[0-9]{8}T[0-9]{6}Z', candidate.parent.name):
+            continue
+        try:
+            if json.loads(candidate.read_text()).get('status') != 'passed':
+                continue
+        except (OSError, ValueError):
+            continue
+        file = (candidate.parent / name).resolve()
+        if file.parent == candidate.parent and file.is_file():
+            return file
+    raise FileNotFoundError
 
 
 def catalog():
@@ -302,6 +331,23 @@ class Handler(BaseHTTPRequestHandler):
         self.send_body(body, content_type, head, status)
 
     def respond(self, head):
+        if urlsplit(self.path).path.startswith('/api/site-review/'):
+            from hydraulics import site_review_exchange as site
+            path = urlsplit(self.path).path
+            try:
+                if path == '/api/site-review/status':
+                    self.send_body(json.dumps(site.packet_status()).encode(), 'application/json', head)
+                else:
+                    match = re.fullmatch(r'/api/site-review/files/(site_review_[0-9]{8}T[0-9]{6})/([^/]+)', path)
+                    if not match: raise FileNotFoundError('Unknown site-review endpoint')
+                    file = site.packet_file(match[1], unquote(match[2]))
+                    self.send_body(file.read_bytes(), mimetypes.guess_type(file.name)[0] or 'application/octet-stream',
+                                   head, download_name=file.name)
+            except FileNotFoundError as exc:
+                self.send_body(json.dumps({'error':str(exc)}).encode(),'application/json',head,404)
+            except (ValueError, KeyError) as exc:
+                self.send_body(json.dumps({'error':str(exc)}).encode(),'application/json',head,400)
+            return
         if urlsplit(self.path).path.startswith('/api/physical-review/'):
             from hydraulics import physical_review as review
             parsed = urlsplit(self.path); query = parse_qs(parsed.query)
@@ -393,7 +439,31 @@ class Handler(BaseHTTPRequestHandler):
             if not head:
                 self.wfile.write(body)
             return
-        if path.startswith('/api/channel-inspector/'):
+        if path == '/api/monsoon/status':
+            from hydraulics.monsoon_view import status
+            self.send_body(json.dumps(status()).encode(), 'application/json; charset=utf-8', head)
+            return
+        if path.startswith('/monsoon-results/'):
+            from hydraulics import monsoon_view
+            match = re.fullmatch(r'/monsoon-results/([^/]+)/([^/]+)', path)
+            try:
+                if match is None:
+                    raise FileNotFoundError(path)
+                suite, name = match.groups()
+                file = monsoon_view.result_file(suite, name)
+            except FileNotFoundError:
+                self.send_error(404, 'Monsoon result is unavailable')
+                return
+            attachment = name not in monsoon_view.FIGURES and name != 'summary.json'
+        elif path.startswith('/preliminary-results/'):
+            name = path.removeprefix('/preliminary-results/')
+            try:
+                file = preliminary_result_file(name)
+            except FileNotFoundError:
+                self.send_error(404, 'Preliminary result is unavailable')
+                return
+            attachment = name in PRELIMINARY_DOWNLOADS and name != 'README.md'
+        elif path.startswith('/api/channel-inspector/'):
             name = path.rsplit('/', 1)[-1]
             if name not in {'inspector.json', 'overview_height.png', 'overview_depression.png', 'detail_height.png', 'detail_depression.png', 'flow_model.json', 'feature_graph.json', 'regional_flow.json', 'regional_manifest.json', 'terrain_flow.json', 'terrain_review_10m.json', 'terrain_review_5m.json', 'terrain_review.json'}:
                 self.send_error(404)

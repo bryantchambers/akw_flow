@@ -1,0 +1,38 @@
+{
+  "title": "Unauthenticated preliminary run",
+  "moat_id": "ANG_F_00081",
+  "adjacent_moat_ids": ["ANG_F_00079"],
+  "source_pulse_run": "pulse_20261116T111650",
+  "terrain_case": "hydraulics_gpu",
+  "spacing_m": 2.0,
+  "south_margin_m": 270,
+  "lateral_margin_m": 240,
+  "north_margin_above_inlet_m": 100,
+  "storm_duration_h": 1.0,
+  "recession_duration_h": 23.0,
+  "snapshot_early_minutes": 10,
+  "snapshot_late_minutes": 60,
+  "evaporation_mm_day": 4.0,
+  "land_infiltration_mm_hr": 1.0,
+  "mapped_water_seepage_mm_hr": 0.1,
+  "manning_n": 0.05,
+  "cfl": 0.40,
+  "max_step_s": 2.0,
+  "initial_moat_depth_above_terrain_p25_m": 0.25,
+  "levee_spill_crest_m": 21.391548,
+  "wet_depth_m": 0.01,
+  "slow_velocity_m_s": 0.01,
+  "shallow_depth_m": 0.30,
+  "outfall_coefficient": 1.5,
+  "pulse_window_min": [20, 30],
+  "scenarios": [
+    {"id": "low", "rain_mm_hr": 15, "inlet_peak_m3_s": 0.10},
+    {"id": "medium", "rain_mm_hr": 30, "inlet_peak_m3_s": 0.30},
+    {"id": "high", "rain_mm_hr": 60, "inlet_peak_m3_s": 0.60}
+  ],
+  "review_hypotheses": {
+    "R00001": "Partial earthen levee, possibly a footpath, which can be overtopped. Preserve terrain and apply a spill crest only across the mapped canal strip. No culvert assumed.",
+    "R00002": "Bed elevations and dry-season depths unknown. DTM used as provisional geometry. No excavation or bathymetry inferred.",
+    "R00003": "A feeds the moat. Southwest outflow and a possible southeast outflow continue toward neighboring channels during higher rainfall. Route water across the resolved banks before it can leave via downstream channel cells."
+  }
+}

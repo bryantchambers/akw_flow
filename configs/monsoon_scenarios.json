@@ -1,0 +1,13 @@
+{
+  "soil_capacity_mm": 100.0,
+  "soil_drainage_hours": 72.0,
+  "checkpoint_hours": 24.0,
+  "controlled": [
+    {"id": "burst_dry", "rain_hours": 1, "initial_soil_fraction": 0.30},
+    {"id": "burst_wet", "rain_hours": 1, "initial_soil_fraction": 0.90},
+    {"id": "slow_dry", "rain_hours": 24, "initial_soil_fraction": 0.30},
+    {"id": "slow_wet", "rain_hours": 24, "initial_soil_fraction": 0.90}
+  ],
+  "historical_years": [2004, 2013, 2020],
+  "preliminary_basis": "assets/private/water_system/unauthenticated_preliminary/unauthenticated_20261216T111645Z"
+}
